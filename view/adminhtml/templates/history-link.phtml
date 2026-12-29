@@ -1,0 +1,9 @@
+<?php
+/** @var \KramKit\UrlRewriteRepair\Block\Adminhtml\Issues $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<?php if ($block->needsDashboardLink()): ?>
+    <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getHistoryUrl()) ?>">
+        <?= $escaper->escapeHtml(__('URL Rewrite Issue History')) ?>
+    </a>
+<?php endif; ?>

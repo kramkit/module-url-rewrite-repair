@@ -1,0 +1,304 @@
+<?php
+/** @var \KramKit\UrlRewriteRepair\Block\Adminhtml\Issues $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$stores = $block->getData('stores') ?? [];
+$storeCode = (string) $block->getData('store_code');
+$filter = $block->getData('filter') ?? 'open';
+$search = $block->getData('search') ?? [];
+$pageNumber = (int) $block->getData('page_number');
+$report = $block->getData('report');
+$error = $block->getData('error');
+?>
+<div class="kramkit-rewrite-issues">
+    <?php if ($stores === []): ?>
+        <div class="message message-notice"><?= $escaper->escapeHtml(__('No active storefront views are available.')) ?></div>
+    <?php else: ?>
+        <form method="get" action="<?= $escaper->escapeUrl($block->getHistoryUrl()) ?>" class="issue-history-controls">
+            <div>
+                <label class="admin__field-label" for="issue-history-store"><?= $escaper->escapeHtml(__('Store view')) ?></label>
+                <select id="issue-history-store" name="store_code" class="admin__control-select" required>
+                    <?php foreach ($stores as $code => $name): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($code) ?>"<?= $code === $storeCode ? ' selected' : '' ?>>
+                            <?= $escaper->escapeHtml(__('%1 (%2)', $name, $code)) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('View store history')) ?></button>
+        </form>
+    <?php endif; ?>
+    <?php if ($error !== null): ?>
+        <div class="message message-error" role="alert"><?= $escaper->escapeHtml($error) ?></div>
+    <?php endif; ?>
+    <?php if ($report !== null): ?>
+        <?php
+        $selectedRun = (int) $report['selected_id'];
+        $isLatest = $selectedRun > 0 && $selectedRun === (int) $report['current_id'];
+        $canPreview = $isLatest && $block->canPreviewRepair();
+        $canManage = $isLatest && $block->canManageSuppressions();
+        $formKey = $canManage ? $block->getFormKey() : '';
+        $returnTo = ['store_code' => $storeCode, 'filter' => $filter, 'page' => $pageNumber] + $search;
+        $monitoringStatus = match (true) {
+            !$report['enabled'] => __('Monitoring is disabled for this store view.'),
+            $report['paused'] => __('Monitoring is paused for this store view.'),
+            default => __('Monitoring is enabled for this store view.'),
+        };
+        $recentRun = $report['runs'][0] ?? null;
+        ?>
+        <div class="message message-notice">
+            <?= $escaper->escapeHtml($monitoringStatus) ?>
+            <?php if ($report['queued']): ?>
+                <?= $escaper->escapeHtml(__('A scan is queued.')) ?>
+            <?php endif; ?>
+            <?php if (in_array($recentRun['status'] ?? null, ['scanning', 'resolving'], true)): ?>
+                <?= $escaper->escapeHtml(__('Run #%1 (%2).', $recentRun['run_id'], $block->getStatusLabel($recentRun['status']))) ?>
+            <?php endif; ?>
+        </div>
+        <section aria-labelledby="issue-history-findings">
+            <h2 id="issue-history-findings">
+                <?= $escaper->escapeHtml($selectedRun === 0 ? __('Findings') : __('Findings from run #%1', $selectedRun)) ?>
+            </h2>
+            <?php if ($selectedRun === 0): ?>
+                <p><?= $escaper->escapeHtml(__('No completed scans are available for this store view.')) ?></p>
+            <?php else: ?>
+                <form method="get" action="<?= $escaper->escapeUrl($block->getHistoryUrl()) ?>"
+                      class="issue-history-controls">
+                    <input type="hidden" name="store_code" value="<?= $escaper->escapeHtmlAttr($storeCode) ?>">
+                    <input type="hidden" name="run_id" value="<?= (int) $selectedRun ?>">
+                    <div>
+                        <label class="admin__field-label" for="issue-history-filter">
+                            <?= $escaper->escapeHtml(__('Issue filter')) ?>
+                        </label>
+                        <select id="issue-history-filter" name="filter" class="admin__control-select">
+                            <?php foreach ($block->getFilters() as $key => $label): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($key) ?>"<?= $key === $filter ? ' selected' : '' ?>>
+                                    <?= $escaper->escapeHtml($label) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="admin__field-label" for="issue-history-sku"><?= $escaper->escapeHtml(__('Exact current SKU')) ?></label>
+                        <input type="text" name="sku" id="issue-history-sku" class="admin__control-text"
+                               aria-describedby="issue-history-sku-help" value="<?= $escaper->escapeHtmlAttr($search['sku'] ?? '') ?>">
+                    </div>
+                    <div>
+                        <label class="admin__field-label" for="issue-history-product"><?= $escaper->escapeHtml(__('Product ID')) ?></label>
+                        <input type="text" name="product_id" id="issue-history-product" class="admin__control-text"
+                               inputmode="numeric" pattern="[0-9]+" value="<?= $escaper->escapeHtmlAttr($search['product_id'] ?? '') ?>">
+                    </div>
+                    <div class="issue-history-path-filter">
+                        <label class="admin__field-label" for="issue-history-path"><?= $escaper->escapeHtml(__('Exact reported path')) ?></label>
+                        <input type="text" name="path" id="issue-history-path" class="admin__control-text"
+                               value="<?= $escaper->escapeHtmlAttr($search['path'] ?? '') ?>">
+                    </div>
+                    <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Apply filters')) ?></button>
+                    <?php if ($search !== [] || $filter !== 'open'): ?>
+                        <a class="action-secondary" href="<?= $escaper->escapeUrl(
+                            $block->getHistoryUrl($storeCode, 'open', $selectedRun)
+                        ) ?>"><?= $escaper->escapeHtml(__('Clear filters')) ?></a>
+                    <?php endif; ?>
+                </form>
+                <p id="issue-history-sku-help"><?= $escaper->escapeHtml(__(
+                    'SKUs show current catalog values and may have changed since the run. Use the product ID or reported path to find earlier issues for a renamed or deleted product.'
+                )) ?></p>
+                <div class="issue-history-controls">
+                    <?php if (!$isLatest): ?>
+                        <span><?= $escaper->escapeHtml(__('This earlier report is read-only.')) ?></span>
+                        <a class="action-secondary"
+                           href="<?= $escaper->escapeUrl($block->getHistoryUrl($storeCode, $filter, 0, 1, $search)) ?>">
+                            <?= $escaper->escapeHtml(__('View latest completed run')) ?>
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($isLatest || $filter !== 'suppressed'): ?>
+                        <a class="action-secondary" href="<?= $escaper->escapeUrl(
+                            $block->getEvidenceUrl($storeCode, $filter, $selectedRun, $pageNumber, $search)
+                        ) ?>"><?= $escaper->escapeHtml(__('Download this page (JSON)')) ?></a>
+                    <?php endif; ?>
+                </div>
+                <?php if ($report['items'] === []): ?>
+                    <p><?= $escaper->escapeHtml(!$isLatest && $filter === 'suppressed'
+                        ? __('Suppression status is available on the latest completed run.')
+                        : __('No findings match this filter on this page.')) ?></p>
+                <?php else: ?>
+                    <div class="issue-history-table" role="region" tabindex="0"
+                         aria-label="<?= $escaper->escapeHtmlAttr(__('URL rewrite findings')) ?>">
+                        <table class="data-grid">
+                            <thead>
+                            <tr>
+                                <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Product')) ?></th>
+                                <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Path and reason')) ?></th>
+                                <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('First seen (UTC)')) ?></th>
+                                <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Last seen (UTC)')) ?></th>
+                                <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <?php foreach ($report['items'] as $item): ?>
+                                <?php
+                                $issueId = (int) $item['issue_id'];
+                                $productId = (int) $item['product_id'];
+                                $sku = $item['current_sku'] ?? null;
+                                $isSuppressed = $item['suppressed_until'] !== null;
+                                $isOpen = $item['state'] !== 'resolved';
+                                ?>
+                                <tr>
+                                    <th scope="row">
+                                        <?= $escaper->escapeHtml(__('ID %1', $productId)) ?>
+                                        <small><?= $escaper->escapeHtml(match (true) {
+                                            $sku === null => __('Product no longer in the catalog'),
+                                            $sku === '' => __('Current SKU unavailable'),
+                                            default => __('Current SKU %1', $sku),
+                                        }) ?></small>
+                                        <small><?= $escaper->escapeHtml(__('Issue #%1', $issueId)) ?></small>
+                                    </th>
+                                    <td>
+                                        <strong><?= $escaper->escapeHtml($item['path'] === '' ? __('No path') : $item['path']) ?></strong>
+                                        <small><?= $escaper->escapeHtml($item['message']) ?></small>
+                                        <small><code><?= $escaper->escapeHtml($item['code']) ?></code></small>
+                                    </td>
+                                    <td class="issue-history-date"><?= $escaper->escapeHtml($item['first_seen']) ?></td>
+                                    <td class="issue-history-date"><?= $escaper->escapeHtml($item['last_seen']) ?></td>
+                                    <td>
+                                        <?= $escaper->escapeHtml($block->getStatusLabel($item['state'])) ?>
+                                        <?php if ($isSuppressed): ?>
+                                            <small><?= $escaper->escapeHtml(__('Suppressed until %1 UTC', $item['suppressed_until'])) ?></small>
+                                            <small><?= $escaper->escapeHtml($item['reason'] ?? '') ?></small>
+                                        <?php endif; ?>
+                                        <?php if ($canPreview && $isOpen && !$isSuppressed && $item['code'] === 'missing' && $productId > 0): ?>
+                                            <small>
+                                                <a href="<?= $escaper->escapeUrl($block->getBulkReviewUrl($storeCode, $productId)) ?>">
+                                                    <?= $escaper->escapeHtml(__('Review in bulk restoration')) ?>
+                                                </a>
+                                            </small>
+                                        <?php endif; ?>
+                                        <?php if ($canManage && $isOpen && isset($item['token'])): ?>
+                                            <details>
+                                                <summary>
+                                                    <?= $escaper->escapeHtml($isSuppressed ? __('Manage suppression') : __('Suppress issue')) ?>
+                                                </summary>
+                                                <form method="post" action="<?= $escaper->escapeUrl($block->getSuppressUrl()) ?>"
+                                                      class="issue-history-suppression">
+                                                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                                                    <?php foreach ($returnTo as $name => $value): ?>
+                                                        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+                                                               value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                                                    <?php endforeach; ?>
+                                                    <input type="hidden" name="issue_id" value="<?= (int) $issueId ?>">
+                                                    <input type="hidden" name="token" value="<?= $escaper->escapeHtmlAttr($item['token']) ?>">
+                                                    <label>
+                                                        <span><?= $escaper->escapeHtml(__('Suppression reason')) ?></span>
+                                                        <input type="text" name="reason" class="admin__control-text" maxlength="255"
+                                                               value="<?= $escaper->escapeHtmlAttr($item['reason'] ?? '') ?>" required>
+                                                    </label>
+                                                    <label>
+                                                        <span><?= $escaper->escapeHtml(__('Duration in days (1–90)')) ?></span>
+                                                        <input type="number" name="days" class="admin__control-text"
+                                                               min="1" max="90" step="1" required>
+                                                    </label>
+                                                    <button type="submit" class="action-secondary">
+                                                        <?= $escaper->escapeHtml(__('Save suppression')) ?>
+                                                    </button>
+                                                </form>
+                                                <?php if ($isSuppressed): ?>
+                                                    <form method="post" action="<?= $escaper->escapeUrl($block->getSuppressUrl()) ?>"
+                                                          class="issue-history-suppression">
+                                                        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                                                        <?php foreach ($returnTo as $name => $value): ?>
+                                                            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+                                                                   value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                                                        <?php endforeach; ?>
+                                                        <input type="hidden" name="issue_id" value="<?= (int) $issueId ?>">
+                                                        <input type="hidden" name="token" value="<?= $escaper->escapeHtmlAttr($item['token']) ?>">
+                                                        <input type="hidden" name="days" value="0">
+                                                        <button type="submit" class="action-secondary">
+                                                            <?= $escaper->escapeHtml(__('Remove suppression')) ?>
+                                                        </button>
+                                                    </form>
+                                                <?php endif; ?>
+                                            </details>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+                <?php if ($pageNumber > 1 || $report['has_more']): ?>
+                    <nav class="issue-history-pagination" aria-label="<?= $escaper->escapeHtmlAttr(__('Issue pages')) ?>">
+                        <?php if ($pageNumber > 1): ?>
+                            <a class="action-secondary" href="<?= $escaper->escapeUrl(
+                                $block->getHistoryUrl($storeCode, $filter, $selectedRun, $pageNumber - 1, $search)
+                            ) ?>"><?= $escaper->escapeHtml(__('Previous page')) ?></a>
+                        <?php endif; ?>
+                        <span><?= $escaper->escapeHtml(__('Page %1', $pageNumber)) ?></span>
+                        <?php if ($report['has_more']): ?>
+                            <a class="action-secondary" href="<?= $escaper->escapeUrl(
+                                $block->getHistoryUrl($storeCode, $filter, $selectedRun, $pageNumber + 1, $search)
+                            ) ?>"><?= $escaper->escapeHtml(__('Next page')) ?></a>
+                        <?php endif; ?>
+                    </nav>
+                <?php endif; ?>
+            <?php endif; ?>
+        </section>
+        <section aria-labelledby="issue-history-runs">
+            <h2 id="issue-history-runs"><?= $escaper->escapeHtml(__('Recent monitoring runs')) ?></h2>
+            <?php if ($report['runs'] === []): ?>
+                <p><?= $escaper->escapeHtml(__('No monitoring runs are recorded for this store view.')) ?></p>
+            <?php else: ?>
+                <div class="issue-history-table" role="region" tabindex="0"
+                     aria-label="<?= $escaper->escapeHtmlAttr(__('Monitoring run history')) ?>">
+                    <table class="data-grid">
+                        <thead>
+                        <tr>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Run')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Started (UTC)')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Finished (UTC)')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Products checked')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('New')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Ongoing')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Resolved')) ?></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ($report['runs'] as $run): ?>
+                            <?php $runId = (int) $run['run_id']; ?>
+                            <tr>
+                                <th scope="row">
+                                    <?php if ($run['status'] === 'complete'): ?>
+                                        <a href="<?= $escaper->escapeUrl($block->getHistoryUrl($storeCode, 'open', $runId)) ?>"
+                                            <?= $runId === $selectedRun ? 'aria-current="true"' : '' ?>>
+                                            <?= $escaper->escapeHtml(__('Run #%1', $runId)) ?>
+                                        </a>
+                                    <?php else: ?>
+                                        <?= $escaper->escapeHtml(__('Run #%1', $runId)) ?>
+                                    <?php endif; ?>
+                                </th>
+                                <td><?= $escaper->escapeHtml($block->getStatusLabel($run['status'])) ?></td>
+                                <td class="issue-history-date"><?= $escaper->escapeHtml($run['started_at']) ?></td>
+                                <td class="issue-history-date"><?= $escaper->escapeHtml($run['finished_at'] ?? '—') ?></td>
+                                <td><?= (int) $run['checked'] ?></td>
+                                <?php foreach (['new', 'ongoing', 'resolved'] as $outcome): ?>
+                                    <?php $count = (int) $run[$outcome . '_count']; ?>
+                                    <td>
+                                        <?php if ($run['status'] === 'complete' && $count > 0): ?>
+                                            <a href="<?= $escaper->escapeUrl($block->getHistoryUrl($storeCode, $outcome, $runId)) ?>"
+                                               aria-label="<?= $escaper->escapeHtmlAttr(
+                                                   __('Run #%1, %2 findings (%3)', $runId, $block->getStatusLabel($outcome), $count)
+                                               ) ?>"><?= (int) $count ?></a>
+                                        <?php else: ?>
+                                            <?= (int) $count ?>
+                                        <?php endif; ?>
+                                    </td>
+                                <?php endforeach; ?>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+</div>

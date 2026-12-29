@@ -1,0 +1,79 @@
+.kramkit-rewrite-issues section + section {
+    margin-top: 3rem;
+}
+
+.kramkit-rewrite-issues .issue-history-controls,
+.kramkit-rewrite-issues .issue-history-pagination {
+    align-items: end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin: 0 0 1.5rem;
+}
+
+.kramkit-rewrite-issues .issue-history-controls label,
+.kramkit-rewrite-issues .issue-history-table small,
+.kramkit-rewrite-issues .issue-history-suppression label span {
+    display: block;
+}
+
+.kramkit-rewrite-issues .issue-history-controls label {
+    margin-bottom: .4rem;
+}
+
+.kramkit-rewrite-issues .issue-history-table {
+    overflow-x: auto;
+}
+
+.kramkit-rewrite-issues .data-grid {
+    min-width: 60rem;
+}
+
+.kramkit-rewrite-issues .data-grid td {
+    overflow-wrap: anywhere;
+    vertical-align: top;
+}
+
+.kramkit-rewrite-issues .issue-history-table tbody th {
+    overflow-wrap: anywhere;
+}
+
+.kramkit-rewrite-issues .issue-history-path-filter {
+    flex-basis: 24rem;
+    max-width: 100%;
+}
+
+.kramkit-rewrite-issues .issue-history-path-filter input {
+    width: 100%;
+}
+
+.kramkit-rewrite-issues .issue-history-date {
+    white-space: nowrap;
+}
+
+.kramkit-rewrite-issues .issue-history-table summary {
+    cursor: pointer;
+    margin-top: .6rem;
+}
+
+.kramkit-rewrite-issues .issue-history-suppression {
+    margin-top: .8rem;
+}
+
+.kramkit-rewrite-issues .issue-history-suppression label {
+    display: block;
+    margin-bottom: .8rem;
+}
+
+.kramkit-rewrite-issues .issue-history-suppression input[type='text'] {
+    max-width: 22rem;
+}
+
+.kramkit-rewrite-issues .issue-history-suppression input[type='number'] {
+    width: 9rem;
+}
+
+.kramkit-rewrite-issues .issue-history-pagination {
+    align-items: center;
+    margin-top: 1.2rem;
+}

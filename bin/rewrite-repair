@@ -1,0 +1,68 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+use KramKit\UrlRewriteRepair\Console\BatchCommand;
+use KramKit\UrlRewriteRepair\Console\SeriesCommand;
+use Magento\Framework\App\Bootstrap;
+use Magento\Framework\App\DeploymentConfig;
+use Magento\Framework\App\ErrorHandler;
+use Magento\Framework\App\MaintenanceMode;
+use Magento\Framework\Component\ComponentRegistrar;
+use Magento\Framework\Module\Manager;
+use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Input\ArgvInput;
+use Symfony\Component\Console\Output\ConsoleOutput;
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+// Resolve only the two standard install locations. Never load an arbitrary working directory.
+$root = getcwd();
+$module = dirname(__DIR__);
+if (!$root || !in_array($module, [
+    $root . '/app/code/KramKit/UrlRewriteRepair',
+    $root . '/vendor/kramkit/module-url-rewrite-repair'
+], true) || !is_file($root . '/app/etc/config.php') || !is_file($root . '/app/bootstrap.php')) {
+    fwrite(STDERR, "Run the installed launcher from the Magento root or use bin/magento.\n");
+    exit(1);
+}
+
+$commands = ['batch' => BatchCommand::class, 'series' => SeriesCommand::class];
+if (!isset($commands[$argv[1] ?? ''])) {
+    fwrite(STDERR, "Usage: rewrite-repair (batch|series) ACTION [options]. Use batch --help or series --help.\n");
+    exit(2);
+}
+
+try {
+    require $root . '/app/bootstrap.php';
+    set_error_handler([new ErrorHandler(), 'handler']);
+    $manager = Bootstrap::create(BP, $_SERVER)->getObjectManager();
+    $name = 'KramKit_UrlRewriteRepair';
+    if (!$manager->get(DeploymentConfig::class)->isAvailable()
+        || !$manager->get(Manager::class)->isEnabled($name)
+        || $manager->get(ComponentRegistrar::class)->getPath(ComponentRegistrar::MODULE, $name) !== $module
+        || $manager->get(MaintenanceMode::class)->isOn()
+    ) {
+        fwrite(STDERR, "Check Magento installation, module registration and maintenance mode.\n");
+        exit(1);
+    }
+
+    // Use Magento DI and the same command, argument parser, checks and exit codes as bin/magento.
+    $command = $manager->get($commands[$argv[1]]);
+    $arguments = $argv;
+    $arguments[1] = $command->getName();
+    $console = new Application('KramKit URL Rewrite Repair');
+    $console->setAutoExit(false);
+    $console->setCatchExceptions(false);
+    if (method_exists($console, 'addCommand')) {
+        $console->addCommand($command);
+    } else {
+        $console->add($command);
+    }
+    exit($console->run(new ArgvInput($arguments), new ConsoleOutput()));
+} catch (Throwable) {
+    fwrite(STDERR, "Command failed. Check Magento logs and saved batch history before retrying.\n");
+    exit(1);
+}

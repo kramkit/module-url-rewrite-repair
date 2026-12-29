@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <job name="kramkit_url_rewrite_monitor" instance="KramKit\UrlRewriteRepair\Cron\Monitor" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="kramkit_url_rewrite_expire_checks"
+             instance="KramKit\UrlRewriteRepair\Model\Storefront\CheckHistory" method="prune">
+            <schedule>*/15 * * * *</schedule>
+        </job>
+    </group>
+</config>

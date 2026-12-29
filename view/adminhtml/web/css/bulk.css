@@ -1,0 +1,34 @@
+.kramkit-rewrite-bulk section {
+    margin-bottom: 2.4rem;
+}
+
+.kramkit-rewrite-bulk .kramkit-rewrite-filter {
+    flex: 1 1 18rem;
+}
+
+.kramkit-rewrite-bulk .kramkit-rewrite-filter .admin__control-text {
+    width: 100%;
+}
+
+.kramkit-rewrite-bulk .kramkit-rewrite-history-filter .kramkit-rewrite-filter {
+    flex: 0 1 35rem;
+}
+
+.kramkit-rewrite-bulk .kramkit-rewrite-approval {
+    margin-bottom: 1rem;
+}
+
+.kramkit-rewrite-bulk .kramkit-rewrite-approval label {
+    cursor: pointer;
+}
+
+.kramkit-rewrite-bulk .kramkit-rewrite-verify {
+    margin: 1.5rem 0;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-rewrite-bulk .kramkit-rewrite-verify summary {
+    cursor: pointer;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}

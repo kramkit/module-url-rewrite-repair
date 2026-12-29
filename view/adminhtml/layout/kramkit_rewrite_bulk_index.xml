@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="KramKit_UrlRewriteRepair::css/audit.css"/>
+        <css src="KramKit_UrlRewriteRepair::css/bulk.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\UrlRewriteRepair\Block\Adminhtml\BulkRestore" name="kramkit.rewrite.bulk"
+                   template="KramKit_UrlRewriteRepair::bulk.phtml"
+                   aclResource="KramKit_UrlRewriteRepair::bulk_preview"/>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\CatalogImportExport\Model\Import\Product">
+        <plugin name="kramkit_url_repair_import" type="KramKit\UrlRewriteRepair\Plugin\ProductImport" sortOrder="1"/>
+    </type>
+    <type name="Magento\UrlRewrite\Model\UrlPersistInterface">
+        <plugin name="kramkit_url_repair_ownership" type="KramKit\UrlRewriteRepair\Plugin\ImportedRewrites"/>
+    </type>
+    <type name="KramKit\UrlRewriteRepair\Console\AuditCommand">
+        <arguments>
+            <argument name="audit" xsi:type="object">KramKit\UrlRewriteRepair\Model\Audit\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\UrlRewriteRepair\Console\RepairCommand">
+        <arguments>
+            <argument name="repair" xsi:type="object">KramKit\UrlRewriteRepair\Model\Repair\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\UrlRewriteRepair\Console\BatchCommand">
+        <arguments>
+            <argument name="batch" xsi:type="object">KramKit\UrlRewriteRepair\Model\Batch\Proxy</argument>
+            <argument name="context" xsi:type="object">KramKit\UrlRewriteRepair\Model\ReviewContext\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\UrlRewriteRepair\Console\SeriesCommand">
+        <arguments>
+            <argument name="series" xsi:type="object">KramKit\UrlRewriteRepair\Model\BatchSeries\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\UrlRewriteRepair\Console\IntegrityCommand">
+        <arguments>
+            <argument name="audit" xsi:type="object">KramKit\UrlRewriteRepair\Model\IntegrityAudit\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\UrlRewriteRepair\Console\VerifyCommand">
+        <arguments>
+            <argument name="verification" xsi:type="object">KramKit\UrlRewriteRepair\Model\Storefront\Verification\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\UrlRewriteRepair\Console\MonitorCommand">
+        <arguments>
+            <argument name="scope" xsi:type="object">KramKit\UrlRewriteRepair\Model\StoreScope\Proxy</argument>
+            <argument name="queue" xsi:type="object">KramKit\UrlRewriteRepair\Model\Monitoring\Queue\Proxy</argument>
+            <argument name="worker" xsi:type="object">KramKit\UrlRewriteRepair\Model\Monitoring\Worker\Proxy</argument>
+            <argument name="history" xsi:type="object">KramKit\UrlRewriteRepair\Model\Monitoring\History\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="kramkit_rewrite_monitor" xsi:type="object">KramKit\UrlRewriteRepair\Console\MonitorCommand</item>
+                <item name="kramkit_rewrite_verify" xsi:type="object">KramKit\UrlRewriteRepair\Console\VerifyCommand</item>
+                <item name="kramkit_rewrite_audit" xsi:type="object">KramKit\UrlRewriteRepair\Console\AuditCommand</item>
+                <item name="kramkit_rewrite_repair" xsi:type="object">KramKit\UrlRewriteRepair\Console\RepairCommand</item>
+                <item name="kramkit_rewrite_series" xsi:type="object">KramKit\UrlRewriteRepair\Console\SeriesCommand</item>
+                <item name="kramkit_rewrite_integrity" xsi:type="object">KramKit\UrlRewriteRepair\Console\IntegrityCommand</item>
+                <item name="kramkit_rewrite_batch" xsi:type="object">KramKit\UrlRewriteRepair\Console\BatchCommand</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

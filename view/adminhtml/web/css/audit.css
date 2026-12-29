@@ -1,0 +1,57 @@
+.kramkit-rewrite-filters {
+    align-items: end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+    margin-bottom: 2rem;
+}
+
+.kramkit-rewrite-filter {
+    display: grid;
+    gap: .4rem;
+    min-width: 0;
+}
+
+.kramkit-rewrite-filter .admin__control-select {
+    max-width: 100%;
+}
+
+.kramkit-rewrite-filter .admin__control-text {
+    width: 14rem;
+}
+
+.kramkit-rewrite-table {
+    overflow-x: auto;
+}
+
+.kramkit-rewrite-table .data-grid {
+    min-width: 55rem;
+}
+
+.kramkit-rewrite-table td {
+    overflow-wrap: anywhere;
+}
+
+.kramkit-rewrite-table td small {
+    display: block;
+}
+
+.kramkit-rewrite-table details {
+    margin-top: .4rem;
+}
+
+.kramkit-rewrite-table summary {
+    cursor: pointer;
+}
+
+.kramkit-rewrite-trace {
+    margin: .4rem 0 0;
+    padding-left: 2rem;
+}
+
+.kramkit-rewrite-pages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .8rem;
+    margin-top: 1.2rem;
+}
