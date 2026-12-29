@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="page.main.actions">
+            <block class="KramKit\UrlRewriteRepair\Block\Adminhtml\Issues"
+                   name="kramkit.rewrite.history.link" aclResource="KramKit_UrlRewriteRepair::issues"
+                   template="KramKit_UrlRewriteRepair::history-link.phtml"/>
+            <block class="KramKit\UrlRewriteRepair\Block\Adminhtml\Checks"
+                   name="kramkit.rewrite.checks.link" aclResource="KramKit_UrlRewriteRepair::checks"
+                   template="KramKit_UrlRewriteRepair::checks-link.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

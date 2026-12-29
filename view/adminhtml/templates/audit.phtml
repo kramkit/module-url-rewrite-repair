@@ -1,0 +1,171 @@
+<?php
+/** @var \KramKit\UrlRewriteRepair\Block\Adminhtml\AuditReport $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$stores = $block->getActiveStores();
+$storeCode = (string) $block->getData('store_code');
+$type = $block->getData('audit_type') ?? 'product';
+$after = (int) $block->getData('after');
+$limit = $block->getData('limit') ?? $block::DEFAULT_LIMIT;
+$report = $block->getData('report');
+$error = $block->getData('error');
+?>
+<div class="kramkit-rewrite-audit">
+    <?php if ($stores === []): ?>
+        <div class="message message-notice"><?= $escaper->escapeHtml(__('No active storefront views are available.')) ?></div>
+    <?php else: ?>
+        <form method="get" action="<?= $escaper->escapeUrl($block->getAuditUrl()) ?>" class="kramkit-rewrite-filters">
+            <div class="kramkit-rewrite-filter">
+                <label class="admin__field-label" for="kramkit-rewrite-store">
+                    <?= $escaper->escapeHtml(__('Store view')) ?>
+                </label>
+                <select name="store_code" id="kramkit-rewrite-store" class="admin__control-select" required>
+                    <option value=""><?= $escaper->escapeHtml(__('Select a store view')) ?></option>
+                    <?php foreach ($stores as $code => $name): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($code) ?>"<?= $code === $storeCode ? ' selected' : '' ?>>
+                            <?= $escaper->escapeHtml(__('%1 (%2)', $name, $code)) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="kramkit-rewrite-filter">
+                <label class="admin__field-label" for="kramkit-rewrite-type">
+                    <?= $escaper->escapeHtml(__('Report type')) ?>
+                </label>
+                <select name="type" id="kramkit-rewrite-type" class="admin__control-select">
+                    <?php foreach ($block->getAuditTypes() as $key => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($key) ?>"<?= $key === $type ? ' selected' : '' ?>>
+                            <?= $escaper->escapeHtml($label) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="kramkit-rewrite-filter">
+                <label class="admin__field-label" for="kramkit-rewrite-after">
+                    <?= $escaper->escapeHtml(__('Start after ID')) ?>
+                </label>
+                <input name="after" id="kramkit-rewrite-after" type="number" min="0" step="1"
+                       class="admin__control-text" value="<?= (int) $after ?>" required>
+            </div>
+            <div class="kramkit-rewrite-filter">
+                <label class="admin__field-label" for="kramkit-rewrite-limit">
+                    <?= $escaper->escapeHtml(__('Records per page')) ?>
+                </label>
+                <input name="limit" id="kramkit-rewrite-limit" type="number" min="1" max="<?= (int) $block::MAX_LIMIT ?>"
+                       step="1" class="admin__control-text" value="<?= (int) $limit ?>" required>
+            </div>
+            <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Run audit')) ?></button>
+        </form>
+    <?php endif; ?>
+    <?php if ($error !== null): ?>
+        <div class="message message-error" role="alert"><?= $escaper->escapeHtml($error) ?></div>
+    <?php endif; ?>
+    <?php if ($report !== null): ?>
+        <p id="kramkit-rewrite-count">
+            <?= $escaper->escapeHtml(__(
+                'Records checked: %1. Findings: %2.',
+                $report['checked'],
+                count($report['findings'])
+            )) ?>
+        </p>
+        <?php if ($report['findings'] === []): ?>
+            <div class="message message-notice">
+                <?= $escaper->escapeHtml($report['checked'] === 0
+                    ? __('No records matched this page.')
+                    : __('No issues found on this page.')) ?>
+            </div>
+        <?php else: ?>
+            <?php
+            $missingIds = array_column(
+                array_filter($report['findings'], static fn (array $finding): bool => $finding['code'] === 'missing'),
+                'id'
+            );
+            $bulkReviewUrl = $block->getBulkReviewUrl($storeCode, $type, $missingIds);
+            ?>
+            <?php if ($bulkReviewUrl !== null): ?>
+                <p>
+                    <a class="action-secondary" href="<?= $escaper->escapeUrl($bulkReviewUrl) ?>">
+                        <?= $escaper->escapeHtml(__('Review missing paths on this page')) ?>
+                    </a>
+                </p>
+            <?php endif; ?>
+            <div class="kramkit-rewrite-table" role="region" tabindex="0"
+                 aria-label="<?= $escaper->escapeHtmlAttr(__('URL rewrite findings')) ?>">
+                <table class="data-grid">
+                    <thead>
+                    <tr>
+                        <th scope="col" class="data-grid-th">
+                            <?= $escaper->escapeHtml(in_array($type, ['redirect', 'integrity'], true)
+                                ? __('Rewrite ID') : __('Entity ID')) ?>
+                        </th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Path and evidence')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Reason')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Next step')) ?></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ($report['findings'] as $finding): ?>
+                        <tr>
+                            <td><?= (int) $finding['id'] ?></td>
+                            <td>
+                                <?= $escaper->escapeHtml($finding['path'] === '' ? __('No path') : $finding['path']) ?>
+                                <?php if ($type === 'integrity'): ?>
+                                    <?php foreach ($block->getIntegrityEvidence($finding) as $detail): ?>
+                                        <small><?= $escaper->escapeHtml($detail) ?></small>
+                                    <?php endforeach; ?>
+                                <?php elseif (!empty($finding['trace'])): ?>
+                                    <details>
+                                        <summary><?= $escaper->escapeHtml(__('View trace')) ?></summary>
+                                        <ol class="kramkit-rewrite-trace">
+                                            <?php foreach ($finding['trace'] as $step): ?>
+                                                <li><code><?= $escaper->escapeHtml($step) ?></code></li>
+                                            <?php endforeach; ?>
+                                        </ol>
+                                    </details>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <?= $escaper->escapeHtml($finding['message']) ?>
+                                <small><code><?= $escaper->escapeHtml($finding['code']) ?></code></small>
+                            </td>
+                            <td>
+                                <?= $escaper->escapeHtml($block->getNextStep($type, $finding['code'])) ?>
+                                <?php if ($finding['code'] === 'missing'): ?>
+                                    <?php $reviewUrl = $block->getBulkReviewUrl($storeCode, $type, [(int) $finding['id']]); ?>
+                                    <?php if ($reviewUrl !== null): ?>
+                                        <small>
+                                            <a href="<?= $escaper->escapeUrl($reviewUrl) ?>">
+                                                <?= $escaper->escapeHtml(__('Review in bulk restoration')) ?>
+                                            </a>
+                                        </small>
+                                    <?php endif; ?>
+                                <?php endif; ?>
+                                <?php if ($type === 'product' && $finding['code'] === 'missing'): ?>
+                                    <?php $command = $block->getPreviewCommand($storeCode, (int) $finding['id']); ?>
+                                    <?php if ($command !== null): ?>
+                                        <small><code><?= $escaper->escapeHtml($command) ?></code></small>
+                                    <?php endif; ?>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+        <?php if ($after > 0 || $report['next_after'] !== null): ?>
+            <nav class="kramkit-rewrite-pages" aria-label="<?= $escaper->escapeHtmlAttr(__('Audit pages')) ?>">
+                <?php if ($after > 0): ?>
+                    <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getAuditUrl(0)) ?>">
+                        <?= $escaper->escapeHtml(__('First page')) ?>
+                    </a>
+                <?php endif; ?>
+                <?php if ($report['next_after'] !== null): ?>
+                    <a class="action-secondary"
+                       href="<?= $escaper->escapeUrl($block->getAuditUrl($report['next_after'])) ?>">
+                        <?= $escaper->escapeHtml(__('Next page')) ?>
+                    </a>
+                <?php endif; ?>
+            </nav>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

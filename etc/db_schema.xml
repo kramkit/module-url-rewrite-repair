@@ -1,0 +1,187 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="catalog_product_entity_varchar" resource="default" engine="innodb">
+        <index referenceId="CATALOG_PRODUCT_ENTITY_VARCHAR_ATTRIBUTE_ID_STORE_ID_VALUE" indexType="btree">
+            <column name="attribute_id"/>
+            <column name="store_id"/>
+            <column name="value"/>
+        </index>
+    </table>
+    <table name="catalog_category_entity_varchar" resource="default" engine="innodb">
+        <index referenceId="CATALOG_CATEGORY_ENTITY_VARCHAR_ATTRIBUTE_ID_STORE_ID_VALUE" indexType="btree">
+            <column name="attribute_id"/>
+            <column name="store_id"/>
+            <column name="value"/>
+        </index>
+    </table>
+    <table name="kramkit_url_rewrite_guard" resource="default" engine="innodb" comment="Product Import Coordination">
+        <column xsi:type="smallint" name="guard_id" unsigned="true" nullable="false" comment="Guard ID"/>
+        <column xsi:type="bigint" name="product_revision" unsigned="true" nullable="false" default="0"
+                comment="Completed Product Batch Changes"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="guard_id"/>
+        </constraint>
+    </table>
+    <table name="kramkit_url_rewrite_ownership" resource="default" engine="innodb" comment="Product Rewrite Undo Rights">
+        <column xsi:type="int" name="rewrite_id" unsigned="true" nullable="false" comment="Inserted Rewrite ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store ID"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product ID"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="rewrite_id"/>
+        </constraint>
+        <index referenceId="KRAMKIT_URL_REWRITE_OWNERSHIP_PRODUCT_ID_STORE_ID" indexType="btree">
+            <column name="product_id"/>
+            <column name="store_id"/>
+        </index>
+    </table>
+    <table name="kramkit_url_rewrite_repair" resource="default" engine="innodb" comment="Product URL Rewrite Repair History">
+        <column xsi:type="int" name="repair_id" unsigned="true" nullable="false" identity="true" comment="Repair ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store ID"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product ID"/>
+        <column xsi:type="int" name="rewrite_id" unsigned="true" nullable="false" comment="Inserted URL Rewrite ID"/>
+        <column xsi:type="varchar" name="request_path" length="255" nullable="false" comment="Inserted Request Path"/>
+        <column xsi:type="varchar" name="target_path" length="255" nullable="false" comment="Inserted Target Path"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Creation Time"/>
+        <column xsi:type="timestamp" name="reverted_at" nullable="true" on_update="false" comment="Undo Time"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="repair_id"/>
+        </constraint>
+        <index referenceId="KRAMKIT_URL_REWRITE_REPAIR_STORE_ID_REPAIR_ID" indexType="btree">
+            <column name="store_id"/>
+            <column name="repair_id"/>
+        </index>
+    </table>
+    <table name="kramkit_url_rewrite_batch" resource="default" engine="innodb" comment="Reviewed URL Rewrite Batches">
+        <column xsi:type="int" name="batch_id" unsigned="true" nullable="false" identity="true" comment="Batch ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store ID"/>
+        <column xsi:type="varchar" name="store_code" length="32" nullable="false" comment="Reviewed Store Code"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" comment="Reviewed Website"/>
+        <column xsi:type="smallint" name="group_id" unsigned="true" nullable="false" comment="Reviewed Store Group"/>
+        <column xsi:type="varchar" name="type" length="16" nullable="false" comment="Entity Type"/>
+        <column xsi:type="varchar" name="state" length="16" nullable="false" comment="Batch State"/>
+        <column xsi:type="smallint" name="input_version" unsigned="true" nullable="false" comment="Plan Format Version"/>
+        <column xsi:type="boolean" name="allow_suffixless" nullable="false" default="0" comment="Approved Suffixless Paths"/>
+        <column xsi:type="mediumtext" name="items" nullable="false" comment="Reviewed Items and Inserted Rewrite IDs"/>
+        <column xsi:type="varchar" name="created_by" length="100" nullable="false" comment="Creator"/>
+        <column xsi:type="varchar" name="applied_by" length="100" nullable="true" comment="Operator"/>
+        <column xsi:type="varchar" name="reverted_by" length="100" nullable="true" comment="Undo Operator"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Created UTC"/>
+        <column xsi:type="datetime" name="expires_at" nullable="false" comment="Approval Deadline UTC"/>
+        <column xsi:type="datetime" name="applied_at" nullable="true" comment="Applied UTC"/>
+        <column xsi:type="datetime" name="reverted_at" nullable="true" comment="Reverted UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="batch_id"/>
+        </constraint>
+        <index referenceId="KRAMKIT_URL_REWRITE_BATCH_STORE_ID_BATCH_ID" indexType="btree">
+            <column name="store_id"/>
+            <column name="batch_id"/>
+        </index>
+    </table>
+    <table name="kramkit_url_rewrite_watch" resource="default" engine="innodb" comment="Product Audit Queue">
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store Id"/>
+        <column xsi:type="int" name="pending" unsigned="true" nullable="false" default="0" comment="Pending"/>
+        <column xsi:type="int" name="active_id" unsigned="true" nullable="false" default="0" comment="Active Id"/>
+        <column xsi:type="int" name="current_id" unsigned="true" nullable="false" default="0" comment="Current Id"/>
+        <column xsi:type="int" name="failures" unsigned="true" nullable="false" default="0" comment="Failures"/>
+        <column xsi:type="datetime" name="touched_at" nullable="true" comment="Touched At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="store_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_URL_REWRITE_WATCH_STORE_ID_STORE_STORE_ID" table="kramkit_url_rewrite_watch" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_url_rewrite_scan" resource="default" engine="innodb" comment="Product Audit Runs">
+        <column xsi:type="int" name="run_id" unsigned="true" nullable="false" identity="true" comment="Run Id"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store Id"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false" comment="Status"/>
+        <column xsi:type="varchar" name="scope_hash" length="64" nullable="false" comment="Scope Hash"/>
+        <column xsi:type="int" name="cursor_id" unsigned="true" nullable="false" default="0" comment="Cursor Id"/>
+        <column xsi:type="int" name="checked" unsigned="true" nullable="false" default="0" comment="Checked"/>
+        <column xsi:type="int" name="new_count" unsigned="true" nullable="false" default="0" comment="New Count"/>
+        <column xsi:type="int" name="ongoing_count" unsigned="true" nullable="false" default="0" comment="Ongoing Count"/>
+        <column xsi:type="int" name="resolved_count" unsigned="true" nullable="false" default="0" comment="Resolved Count"/>
+        <column xsi:type="datetime" name="started_at" nullable="false" comment="Started At"/>
+        <column xsi:type="datetime" name="finished_at" nullable="true" comment="Finished At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="run_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_URL_REWRITE_SCAN_STORE_ID_STORE_STORE_ID" table="kramkit_url_rewrite_scan" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_URL_REWRITE_SCAN_STORE_ID_RUN_ID" indexType="btree">
+            <column name="store_id"/>
+            <column name="run_id"/>
+        </index>
+    </table>
+    <table name="kramkit_url_rewrite_issue" resource="default" engine="innodb" comment="Product Audit Findings">
+        <column xsi:type="bigint" name="issue_id" unsigned="true" nullable="false" identity="true" comment="Issue Id"/>
+        <column xsi:type="int" name="decision_version" unsigned="true" nullable="false" default="0" comment="Suppression Edit Counter"/>
+        <column xsi:type="int" name="run_id" unsigned="true" nullable="false" comment="Run Id"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product Id"/>
+        <column xsi:type="varchar" name="fingerprint" length="64" nullable="false" comment="Fingerprint"/>
+        <column xsi:type="varchar" name="code" length="40" nullable="false" comment="Code"/>
+        <column xsi:type="varchar" name="path" length="255" nullable="false" comment="Path"/>
+        <column xsi:type="text" name="message" nullable="false" comment="Message"/>
+        <column xsi:type="varchar" name="state" length="12" nullable="false" comment="State"/>
+        <column xsi:type="datetime" name="first_seen" nullable="false" comment="First Seen"/>
+        <column xsi:type="datetime" name="last_seen" nullable="false" comment="Last Seen"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="issue_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_URL_REWRITE_ISSUE_RUN_ID_KRAMKIT_URL_REWRITE_SCAN_RUN_ID" table="kramkit_url_rewrite_issue" column="run_id" referenceTable="kramkit_url_rewrite_scan" referenceColumn="run_id" onDelete="CASCADE"/>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_URL_REWRITE_ISSUE_RUN_ID_PRODUCT_ID_STATE">
+            <column name="run_id"/>
+            <column name="product_id"/>
+            <column name="state"/>
+        </constraint>
+        <index referenceId="KRAMKIT_URL_REWRITE_ISSUE_RUN_ID_PRODUCT_ID" indexType="btree">
+            <column name="run_id"/>
+            <column name="product_id"/>
+        </index>
+        <index referenceId="KRAMKIT_URL_REWRITE_ISSUE_RUN_ID_ISSUE_ID" indexType="btree">
+            <column name="run_id"/>
+            <column name="issue_id"/>
+        </index>
+    </table>
+    <table name="kramkit_url_rewrite_mute" resource="default" engine="innodb" comment="Temporary Product Audit Suppressions">
+        <column xsi:type="int" name="mute_id" unsigned="true" nullable="false" identity="true" comment="Mute Id"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store Id"/>
+        <column xsi:type="varchar" name="fingerprint" length="64" nullable="false" comment="Fingerprint"/>
+        <column xsi:type="varchar" name="reason" length="255" nullable="false" comment="Reason"/>
+        <column xsi:type="varchar" name="actor" length="100" nullable="false" comment="Actor"/>
+        <column xsi:type="datetime" name="expires_at" nullable="false" comment="Expires At"/>
+        <column xsi:type="varchar" name="revision" length="32" nullable="false" comment="Revision"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="mute_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_URL_REWRITE_MUTE_STORE_ID_STORE_STORE_ID" table="kramkit_url_rewrite_mute" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_URL_REWRITE_MUTE_STORE_ID_FINGERPRINT">
+            <column name="store_id"/>
+            <column name="fingerprint"/>
+        </constraint>
+        <index referenceId="KRAMKIT_URL_REWRITE_MUTE_EXPIRES_AT" indexType="btree">
+            <column name="expires_at"/>
+        </index>
+    </table>
+    <table name="kramkit_url_rewrite_check" resource="default" engine="innodb" comment="Saved Storefront Checks">
+        <column xsi:type="int" name="check_id" unsigned="true" nullable="false" identity="true" comment="Check ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store ID"/>
+        <column xsi:type="int" name="batch_id" unsigned="true" nullable="false" comment="Reviewed Batch ID"/>
+        <column xsi:type="varchar" name="entity_type" length="16" nullable="false" comment="Entity Type"/>
+        <column xsi:type="varchar" name="batch_state" length="16" nullable="false" comment="Batch State at Verification"/>
+        <column xsi:type="boolean" name="is_local" nullable="false" comment="Developer Loopback"/>
+        <column xsi:type="boolean" name="canonical_required" nullable="false" comment="Canonical Required"/>
+        <column xsi:type="datetime" name="checked_at" nullable="false" comment="Checked UTC"/>
+        <column xsi:type="text" name="results" nullable="false" comment="Entity IDs and Verification Outcomes"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="check_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_URL_REWRITE_CHECK_STORE_ID_STORE_STORE_ID"
+                    table="kramkit_url_rewrite_check" column="store_id" referenceTable="store"
+                    referenceColumn="store_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_URL_REWRITE_CHECK_STORE_ID_CHECK_ID" indexType="btree">
+            <column name="store_id"/>
+            <column name="check_id"/>
+        </index>
+        <index referenceId="KRAMKIT_URL_REWRITE_CHECK_CHECKED_AT" indexType="btree">
+            <column name="checked_at"/>
+        </index>
+    </table>
+</schema>

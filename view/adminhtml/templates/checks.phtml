@@ -1,0 +1,89 @@
+<?php
+/** @var \KramKit\UrlRewriteRepair\Block\Adminhtml\Checks $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$stores = $block->getData('stores') ?: [];
+$code = (string) $block->getData('store_code');
+$report = $block->getData('report');
+?>
+<div class="kramkit-checks">
+    <p><?= $escaper->escapeHtml(__(
+        'Checks saved by the verification command remain visible for 30 days. Times are in UTC.'
+    )) ?></p>
+    <?php if ($stores): ?>
+        <form class="kramkit-checks-filter" method="get" action="<?= $escaper->escapeUrl($block->getChecksUrl()) ?>">
+            <label for="check-store"><?= $escaper->escapeHtml(__('Store View')) ?></label>
+            <select id="check-store" name="store_code" class="admin__control-select">
+                <?php foreach ($stores as $key => $name): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr($key) ?>" <?= $code === $key ? 'selected' : '' ?>>
+                        <?= $escaper->escapeHtml($name) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Show checks')) ?></button>
+        </form>
+    <?php endif; ?>
+    <?php if ($block->getData('error')): ?>
+        <p class="message message-error"><?= $escaper->escapeHtml($block->getData('error')) ?></p>
+    <?php elseif (!$stores): ?>
+        <p><?= $escaper->escapeHtml(__('No active store views.')) ?></p>
+    <?php elseif (empty($report['checks'])): ?>
+        <p><?= $escaper->escapeHtml(__('No checks on this page. Run kramkit:rewrite:verify with --save to record results.')) ?></p>
+    <?php else: ?>
+        <?php foreach ($report['checks'] as $check): ?>
+            <?php $id = (int) $check['check_id']; ?>
+            <section aria-labelledby="check-<?= (int) $id ?>">
+                <h2 id="check-<?= (int) $id ?>">
+                    <?= $escaper->escapeHtml(__('Check #%1 · Batch #%2 · %3 UTC', $id, $check['batch_id'], $check['checked_at'])) ?>
+                </h2>
+                <p>
+                    <?= $escaper->escapeHtml(__('Batch state: %1', $check['batch_state'])) ?>
+                    · <?= $escaper->escapeHtml($check['is_local'] ? __('Local test') : __('HTTPS storefront')) ?>
+                    · <?= $escaper->escapeHtml($check['canonical_required'] ? __('Canonical required') : __('Canonical optional')) ?>
+                </p>
+                <div class="kramkit-checks-table">
+                    <table class="data-grid" aria-labelledby="check-<?= (int) $id ?>">
+                        <thead>
+                        <tr>
+                            <?php foreach ([__('Entity'), __('Result'), __('HTTP responses'), __('Route marker'), __('Canonical')] as $label): ?>
+                                <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml($label) ?></th>
+                            <?php endforeach; ?>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ($check['results'] as $row): ?>
+                            <tr>
+                                <td><?= $escaper->escapeHtml(__('%1 #%2', $check['entity_type'], $row['id'])) ?></td>
+                                <td><strong><?= $escaper->escapeHtml($block->getOutcomeLabel($row['status'])) ?></strong></td>
+                                <td><?= $escaper->escapeHtml(implode(' → ', $row['http']) ?: __('No response')) ?></td>
+                                <td><?= $escaper->escapeHtml($block->getSignalLabel($row['identity'])) ?></td>
+                                <td><?= $escaper->escapeHtml($block->getSignalLabel($row['canonical'])) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <?php if ($block->canDeleteCheck()): ?>
+                    <form class="kramkit-checks-delete" method="post"
+                          action="<?= $escaper->escapeUrl($block->getUrl('kramkit_rewrite/checks/delete')) ?>">
+                        <?= $block->getBlockHtml('formkey') ?>
+                        <input type="hidden" name="store_code" value="<?= $escaper->escapeHtmlAttr($code) ?>">
+                        <input type="hidden" name="check_id" value="<?= (int) $id ?>">
+                        <label>
+                            <input type="checkbox" name="confirm" value="<?= (int) $id ?>" required>
+                            <?= $escaper->escapeHtml(__('Permanently delete check #%1', $id)) ?>
+                        </label>
+                        <button type="submit"><?= $escaper->escapeHtml(__('Delete check')) ?></button>
+                    </form>
+                <?php endif; ?>
+            </section>
+        <?php endforeach; ?>
+    <?php endif; ?>
+    <?php if ($block->getData('before')): ?>
+        <a href="<?= $escaper->escapeUrl($block->getChecksUrl($code)) ?>"><?= $escaper->escapeHtml(__('Latest checks')) ?></a>
+    <?php endif; ?>
+    <?php if (!empty($report['next'])): ?>
+        <a href="<?= $escaper->escapeUrl($block->getChecksUrl($code, $report['next'])) ?>">
+            <?= $escaper->escapeHtml(__('Older checks')) ?>
+        </a>
+    <?php endif; ?>
+</div>

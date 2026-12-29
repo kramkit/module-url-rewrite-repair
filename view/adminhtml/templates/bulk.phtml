@@ -1,0 +1,332 @@
+<?php
+/** @var \KramKit\UrlRewriteRepair\Block\Adminhtml\BulkRestore $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$stores = $block->getActiveStores();
+$types = $block->getEntityTypes();
+$store = (string) $block->getData('store_code');
+$type = $block->getData('entity_type') ?? 'product';
+$history = $block->getData('history');
+$plan = $block->getData('plan');
+$error = $block->getData('error');
+$series = $block->getData('series_navigation');
+$seriesBatches = (string) $block->getData('series_batches');
+?>
+<div class="kramkit-rewrite-bulk">
+    <?php if ($error !== null): ?>
+        <div class="message message-error" role="alert"><?= $escaper->escapeHtml($error) ?></div>
+    <?php endif; ?>
+    <?php if ($stores === []): ?>
+        <div class="message message-notice">
+            <?= $escaper->escapeHtml(__('No active storefront views are available.')) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($plan !== null): ?>
+        <?php
+        $counts = array_count_values(array_column($plan['items'], 'status'));
+        $expired = $plan['state'] === 'preview' && $block->isExpired($plan['expires_at']);
+        $canApply = $plan['state'] === 'preview' && !$expired && !empty($counts['ready']) && $block->canApply();
+        $canUndo = $plan['state'] === 'applied' && $block->canUndo();
+        ?>
+        <section aria-labelledby="kramkit-rewrite-batch-title">
+            <h2 id="kramkit-rewrite-batch-title">
+                <?= $escaper->escapeHtml(__('Batch #%1', $plan['batch_id'])) ?>
+            </h2>
+            <?php if ($series): ?>
+                <nav aria-labelledby="kramkit-rewrite-series-title">
+                    <h3 id="kramkit-rewrite-series-title">
+                        <?= $escaper->escapeHtml(__(
+                            'Batch %1 of %2',
+                            $block->getData('series_position'),
+                            count($series)
+                        )) ?>
+                    </h3>
+                    <p><?= $escaper->escapeHtml(__('Review and confirm each batch separately.')) ?></p>
+                    <ul>
+                        <?php foreach ($series as $entry): ?>
+                            <?php
+                            $state = $entry['state'] === 'preview' && $block->isExpired($entry['expires_at'])
+                                ? 'expired' : $entry['state'];
+                            $label = __('Batch #%1 · %2', $entry['batch_id'], $block->getStatusLabel($state));
+                            ?>
+                            <li>
+                                <?php if ($entry['batch_id'] === $plan['batch_id']): ?>
+                                    <strong aria-current="page"><?= $escaper->escapeHtml($label) ?></strong>
+                                <?php else: ?>
+                                    <?php $link = $block->getBatchUrl($store, $entry['batch_id'], $seriesBatches); ?>
+                                    <a href="<?= $escaper->escapeUrl($link) ?>"><?= $escaper->escapeHtml($label) ?></a>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </nav>
+            <?php endif; ?>
+            <p>
+                <?= $escaper->escapeHtml(__(
+                    '%1 (%2) · %3 · %4',
+                    $stores[$store],
+                    $store,
+                    $types[$plan['type']],
+                    $block->getStatusLabel($expired ? 'expired' : $plan['state'])
+                )) ?>
+            </p>
+            <p>
+                <?= $escaper->escapeHtml(__(
+                    'Previewed by %1 on %2 UTC.',
+                    $plan['created_by'],
+                    $plan['created_at']
+                )) ?>
+                <?php if ($plan['applied_by'] !== null): ?>
+                    <?= $escaper->escapeHtml(__('Applied by %1.', $plan['applied_by'])) ?>
+                <?php endif; ?>
+                <?php if ($plan['reverted_by'] !== null): ?>
+                    <?= $escaper->escapeHtml(__('Undone by %1.', $plan['reverted_by'])) ?>
+                <?php endif; ?>
+                <?php if ($plan['state'] === 'preview'): ?>
+                    <?= $escaper->escapeHtml(__('Approval expires on %1 UTC.', $plan['expires_at'])) ?>
+                <?php endif; ?>
+            </p>
+            <?php if ($plan['allow_suffixless']): ?>
+                <p><?= $escaper->escapeHtml(__('Suffix-free paths were approved for this preview.')) ?></p>
+            <?php endif; ?>
+            <p>
+                <?= $escaper->escapeHtml(__('Records: %1.', count($plan['items']))) ?>
+                <?php foreach (['ready', 'present', 'blocked', 'excluded', 'inserted', 'reverted'] as $status): ?>
+                    <?= $escaper->escapeHtml(__('%1: %2.', $block->getStatusLabel($status), $counts[$status] ?? 0)) ?>
+                <?php endforeach; ?>
+            </p>
+            <?php if (!empty($plan['warning'])): ?>
+                <div class="message message-warning" role="alert"><?= $escaper->escapeHtml($plan['warning']) ?></div>
+            <?php endif; ?>
+            <?php if ($expired): ?>
+                <div class="message message-notice">
+                    <?= $escaper->escapeHtml(__('This preview has expired. Create a new preview below.')) ?>
+                </div>
+            <?php endif; ?>
+            <div class="kramkit-rewrite-table" role="region" tabindex="0"
+                 aria-label="<?= $escaper->escapeHtmlAttr(__('Reviewed URL rewrites')) ?>">
+                <table class="data-grid">
+                    <thead>
+                    <tr>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Entity ID')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Request path')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Target path')) ?></th>
+                        <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Reason')) ?></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ($plan['items'] as $item): ?>
+                        <tr>
+                            <td>
+                                <?= (int) $item['id'] ?>
+                                <?php if (isset($item['sku'])): ?>
+                                    <br><code><?= $escaper->escapeHtml(__('SKU %1', $item['sku'])) ?></code>
+                                <?php endif; ?>
+                            </td>
+                            <td><?= $escaper->escapeHtml($block->getStatusLabel($item['status'])) ?></td>
+                            <td><code><?= $escaper->escapeHtml($item['request_path']) ?></code></td>
+                            <td><code><?= $escaper->escapeHtml($item['target_path']) ?></code></td>
+                            <td><?= $escaper->escapeHtml($block->getItemReason($item['status'], $item['message'])) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php $commands = $block->getVerificationCommands($plan); ?>
+            <?php if ($commands): ?>
+                <details class="kramkit-rewrite-verify">
+                    <summary><?= $escaper->escapeHtml(__('Verify these URLs on the storefront')) ?></summary>
+                    <p><?= $escaper->escapeHtml(__(
+                        'Enable the route marker under Stores > Configuration > General > Web > URL Rewrite Verification. Refresh page caches before checking.'
+                    )) ?></p>
+                    <p><?= $escaper->escapeHtml(__(
+                        'Confirm the store address. Ask your CLI operator to run each command before and after recovery. Blocked and excluded items are skipped.'
+                    )) ?></p>
+                    <?php foreach ($commands as $command): ?>
+                        <p><code><?= $escaper->escapeHtml($command) ?></code></p>
+                    <?php endforeach; ?>
+                </details>
+            <?php endif; ?>
+            <?php if ($canApply || $canUndo): ?>
+                <form method="post" class="kramkit-rewrite-pages"
+                      action="<?= $escaper->escapeUrl($canApply ? $block->getApplyUrl() : $block->getUndoUrl()) ?>">
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                    <input type="hidden" name="store_code" value="<?= $escaper->escapeHtmlAttr($store) ?>">
+                    <input type="hidden" name="batch_id" value="<?= (int) $plan['batch_id'] ?>">
+                    <input type="hidden" name="confirm" value="<?= $escaper->escapeHtmlAttr($plan['confirm']) ?>">
+                    <?php if ($seriesBatches !== ''): ?>
+                        <input type="hidden" name="series_batches"
+                               value="<?= $escaper->escapeHtmlAttr($seriesBatches) ?>">
+                    <?php endif; ?>
+                    <label>
+                        <input type="checkbox" name="reviewed" value="1" required>
+                        <?= $escaper->escapeHtml($canApply
+                            ? __('I reviewed these paths and approve restoring the ready rows.')
+                            : __('I reviewed the restored paths and approve undoing this batch.')) ?>
+                    </label>
+                    <button type="submit" class="<?= $canApply ? 'action-primary' : 'action-secondary' ?>">
+                        <?= $escaper->escapeHtml($canApply ? __('Apply reviewed batch') : __('Undo reviewed batch')) ?>
+                    </button>
+                </form>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($stores !== []): ?>
+        <section aria-labelledby="kramkit-rewrite-preview-title">
+            <h2 id="kramkit-rewrite-preview-title"><?= $escaper->escapeHtml(__('New preview')) ?></h2>
+            <form method="post" action="<?= $escaper->escapeUrl($block->getPreviewUrl()) ?>">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <div class="kramkit-rewrite-filters">
+                    <div class="kramkit-rewrite-filter">
+                        <label class="admin__field-label" for="kramkit-rewrite-bulk-store">
+                            <?= $escaper->escapeHtml(__('Store view')) ?>
+                        </label>
+                        <select name="store_code" id="kramkit-rewrite-bulk-store" class="admin__control-select" required>
+                            <option value=""><?= $escaper->escapeHtml(__('Select a store view')) ?></option>
+                            <?php foreach ($stores as $code => $name): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($code) ?>"<?= $code === $store ? ' selected' : '' ?>>
+                                    <?= $escaper->escapeHtml(__('%1 (%2)', $name, $code)) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="kramkit-rewrite-filter">
+                        <label class="admin__field-label" for="kramkit-rewrite-bulk-type">
+                            <?= $escaper->escapeHtml(__('Entity type')) ?>
+                        </label>
+                        <select name="type" id="kramkit-rewrite-bulk-type" class="admin__control-select" required>
+                            <?php foreach ($types as $key => $label): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($key) ?>"<?= $key === $type ? ' selected' : '' ?>>
+                                    <?= $escaper->escapeHtml($label) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="kramkit-rewrite-filter">
+                        <label class="admin__field-label" for="kramkit-rewrite-bulk-ids">
+                            <?= $escaper->escapeHtml(__('Entity IDs and ranges')) ?>
+                        </label>
+                        <input name="ids" id="kramkit-rewrite-bulk-ids" type="text" class="admin__control-text"
+                               value="<?= $escaper->escapeHtmlAttr((string) $block->getData('ids')) ?>"
+                               maxlength="<?= (int) $block::MAX_SERIES_INPUT_LENGTH ?>"
+                               aria-describedby="kramkit-rewrite-bulk-ids-help">
+                        <small id="kramkit-rewrite-bulk-ids-help">
+                            <?= $escaper->escapeHtml(__(
+                                'Enter IDs and ranges such as 1,4-7. Use up to 100 per batch or select a series below.'
+                            )) ?>
+                        </small>
+                    </div>
+                    <div class="kramkit-rewrite-filter">
+                        <label class="admin__field-label" for="kramkit-rewrite-bulk-skus">
+                            <?= $escaper->escapeHtml(__('Product SKUs instead of IDs')) ?>
+                        </label>
+                        <textarea name="skus" id="kramkit-rewrite-bulk-skus" class="admin__control-text" rows="3"
+                                  maxlength="<?= (int) $block::MAX_SKU_INPUT_LENGTH ?>"
+                                  aria-describedby="kramkit-rewrite-sku-help"><?= $escaper->escapeHtml(
+                                      (string) $block->getData('skus')
+                                  ) ?></textarea>
+                        <small id="kramkit-rewrite-sku-help">
+                            <?= $escaper->escapeHtml(__('One exact SKU per line, up to 100 products. Case matters.')) ?>
+                        </small>
+                    </div>
+                    <div class="kramkit-rewrite-filter">
+                        <label class="admin__field-label" for="kramkit-rewrite-bulk-exclude">
+                            <?= $escaper->escapeHtml(__('IDs and ranges to exclude (optional)')) ?>
+                        </label>
+                        <input name="exclude" id="kramkit-rewrite-bulk-exclude" type="text" class="admin__control-text"
+                               value="<?= $escaper->escapeHtmlAttr((string) $block->getData('exclude')) ?>"
+                               maxlength="<?= (int) $block::MAX_SERIES_INPUT_LENGTH ?>">
+                    </div>
+                </div>
+                <div class="kramkit-rewrite-approval">
+                    <label>
+                        <input type="checkbox" name="preview_series" value="1">
+                        <?= $escaper->escapeHtml(__(
+                            'Split up to %1 selected IDs into separately reviewed batches.',
+                            $block::MAX_SERIES_IDS
+                        )) ?>
+                    </label>
+                </div>
+                <div class="kramkit-rewrite-approval">
+                    <label>
+                        <input type="checkbox" name="allow_suffixless" value="1">
+                        <?= $escaper->escapeHtml(__('I approve suffix-free paths in this preview.')) ?>
+                    </label>
+                </div>
+                <button type="submit" class="action-primary">
+                    <?= $escaper->escapeHtml(__('Create preview')) ?>
+                </button>
+            </form>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($stores !== []): ?>
+        <section aria-labelledby="kramkit-rewrite-history-title">
+            <h2 id="kramkit-rewrite-history-title"><?= $escaper->escapeHtml(__('Batch history')) ?></h2>
+            <form method="get" action="<?= $escaper->escapeUrl($block->getHistoryUrl()) ?>"
+                  class="kramkit-rewrite-filters kramkit-rewrite-history-filter">
+                <div class="kramkit-rewrite-filter">
+                    <label class="admin__field-label" for="kramkit-rewrite-history-store">
+                        <?= $escaper->escapeHtml(__('Store view')) ?>
+                    </label>
+                    <select name="store_code" id="kramkit-rewrite-history-store" class="admin__control-select" required>
+                        <option value=""><?= $escaper->escapeHtml(__('Select a store view')) ?></option>
+                        <?php foreach ($stores as $code => $name): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($code) ?>"<?= $code === $store ? ' selected' : '' ?>>
+                                <?= $escaper->escapeHtml(__('%1 (%2)', $name, $code)) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="kramkit-rewrite-filter">
+                    <label class="admin__field-label" for="kramkit-rewrite-history-batch">
+                        <?= $escaper->escapeHtml(__('Batch ID (optional)')) ?>
+                    </label>
+                    <input name="batch_id" id="kramkit-rewrite-history-batch" type="number" min="1" step="1"
+                           class="admin__control-text">
+                </div>
+                <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Show history')) ?></button>
+            </form>
+            <?php if ($history === []): ?>
+                <div class="message message-notice">
+                    <?= $escaper->escapeHtml(__('No batches have been recorded for this store view.')) ?>
+                </div>
+            <?php elseif ($history !== null): ?>
+                <div class="kramkit-rewrite-table" role="region" tabindex="0"
+                     aria-label="<?= $escaper->escapeHtmlAttr(__('Batch history')) ?>">
+                    <table class="data-grid">
+                        <thead>
+                        <tr>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Batch')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Entity type')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Created (UTC)')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Previewed by')) ?></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ($history as $batch): ?>
+                            <?php $expired = $batch['state'] === 'preview' && $block->isExpired($batch['expires_at']); ?>
+                            <tr>
+                                <td>
+                                    <a href="<?= $escaper->escapeUrl($block->getBatchUrl($store, $batch['batch_id'])) ?>">
+                                        <?= $escaper->escapeHtml(__('Open batch #%1', $batch['batch_id'])) ?>
+                                    </a>
+                                </td>
+                                <td><?= $escaper->escapeHtml($types[$batch['type']]) ?></td>
+                                <td>
+                                    <?= $escaper->escapeHtml($block->getStatusLabel($expired ? 'expired' : $batch['state'])) ?>
+                                </td>
+                                <td><?= $escaper->escapeHtml($batch['created_at']) ?></td>
+                                <td><?= $escaper->escapeHtml($batch['created_by']) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+</div>

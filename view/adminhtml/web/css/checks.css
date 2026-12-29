@@ -1,0 +1,27 @@
+.kramkit-checks-filter,
+.kramkit-checks-delete {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+    margin: 1.6rem 0;
+}
+
+.kramkit-checks section {
+    border-top: 1px solid #ccc;
+    margin: 2.4rem 0;
+    padding-top: 1.6rem;
+}
+
+.kramkit-checks h2 {
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.kramkit-checks-table {
+    overflow-x: auto;
+}
+
+.kramkit-checks > a {
+    margin-right: 2rem;
+}

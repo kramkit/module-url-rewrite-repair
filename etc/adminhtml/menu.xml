@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="KramKit_UrlRewriteRepair::audit" title="URL Rewrite Diagnostics" translate="title"
+             module="KramKit_UrlRewriteRepair" sortOrder="25" parent="Magento_Backend::marketing_seo"
+             action="kramkit_rewrite/audit/index" resource="KramKit_UrlRewriteRepair::audit"/>
+        <add id="KramKit_UrlRewriteRepair::bulk_preview" title="Bulk URL Rewrite Restoration" translate="title"
+             module="KramKit_UrlRewriteRepair" sortOrder="26" parent="Magento_Backend::marketing_seo"
+             action="kramkit_rewrite/bulk/index" resource="KramKit_UrlRewriteRepair::bulk_preview"/>
+        <add id="KramKit_UrlRewriteRepair::issues" title="URL Rewrite Issue History" translate="title"
+             module="KramKit_UrlRewriteRepair" sortOrder="29" parent="Magento_Backend::marketing_seo"
+             action="kramkit_rewrite/issues/index" resource="KramKit_UrlRewriteRepair::issues"/>
+        <add id="KramKit_UrlRewriteRepair::checks" title="Saved Storefront Checks" translate="title"
+             module="KramKit_UrlRewriteRepair" sortOrder="31" parent="Magento_Backend::marketing_seo"
+             action="kramkit_rewrite/checks/index" resource="KramKit_UrlRewriteRepair::checks"/>
+    </menu>
+</config>

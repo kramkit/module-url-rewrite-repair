@@ -1,0 +1,9 @@
+<?php
+/** @var \KramKit\UrlRewriteRepair\Block\Adminhtml\Checks $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<?php if ($block->needsDashboardLink()): ?>
+    <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getChecksUrl()) ?>">
+        <?= $escaper->escapeHtml(__('Saved Storefront Checks')) ?>
+    </a>
+<?php endif; ?>
