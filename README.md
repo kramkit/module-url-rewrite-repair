@@ -1,8 +1,6 @@
 # KramKit URL Rewrite Repair
 
-**Release candidate 1.1.0-rc.1.** Evaluate on an isolated Magento store and verify the platform dependency lock with security checks enabled.
-
-**1.1.0-rc.1** for Magento Open Source. Review store-specific URL issues after import, restore missing routes and verify the page a shopper receives. Approve a single batch of up to 100 items or review up to 1,000 IDs as a series in Admin or the CLI.
+**1.1.0** for Magento Open Source. Review store-specific URL issues after import, restore missing routes and verify the page a shopper receives. Approve a single batch of up to 100 items or review up to 1,000 IDs as a series in Admin or the CLI.
 
 ## Choose the right action
 
@@ -15,7 +13,9 @@
 
 ## Install and upgrade
 
-Copy the module directory to `app/code/KramKit/UrlRewriteRepair` in an isolated installation. The local validation target is Magento Open Source 2.4.9 with PHP 8.4 or 8.5, MySQL 8.4 and native catalog routing. Use cURL, DOM and mbstring. Composer permits earlier releases, which need separate compatibility testing. Run from the Magento root. Refresh generated classes on upgrade, including the batch proxy.
+The Composer release verification profile uses Magento Open Source 2.4.8-p5 with PHP 8.4, `magento/magento-jwt-framework:2.0.3`, and the applicable Adobe Open Source security patches. Follow Adobe's [patch verification guidance](https://experienceleague.adobe.com/en/docs/experience-cloud-kcs/kbarticles/ka-50927) and apply the [separate security hotfix](https://experienceleague.adobe.com/en/docs/commerce-knowledge-base/kb/announcements/commerce-apsb26-146) for this platform. Keep Composer security checks enabled. Confirm the dependency lock and the native catalog routing on your intended stack.
+
+From the Magento root of that isolated installation, run `composer require kramkit/module-url-rewrite-repair:1.1.0` after configuring that platform. For an archive installation, copy the module to `app/code/KramKit/UrlRewriteRepair` and keep one copy. Use cURL, DOM and mbstring. Refresh generated classes on upgrade, including the batch proxy.
 
 ```sh
 bin/magento module:enable KramKit_UrlRewriteRepair
