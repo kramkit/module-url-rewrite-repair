@@ -1,6 +1,8 @@
 # KramKit URL Rewrite Repair
 
-**1.1.0** for Magento Open Source. Review store-specific URL issues after import, restore missing routes and verify the page a shopper receives. Approve a single batch of up to 100 items or review up to 1,000 IDs as a series in Admin or the CLI.
+**Release candidate 1.1.0-rc.1.** Evaluate on an isolated Magento store and verify the platform dependency lock with security checks enabled.
+
+**1.1.0-rc.1** for Magento Open Source. Review store-specific URL issues after import, restore missing routes and verify the page a shopper receives. Approve a single batch of up to 100 items or review up to 1,000 IDs as a series in Admin or the CLI.
 
 ## Choose the right action
 
