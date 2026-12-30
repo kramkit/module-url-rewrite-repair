@@ -1,7 +1,8 @@
 # Changelog
 
-## 1.1.0
+## 1.1.0-rc.1 · 2026-12-30
 
+- Public release candidate for evaluation in an isolated Magento store. Review platform dependency advisories with security checks enabled before installation.
 - Run separate preview and apply commands through an optional Magento launcher that loads the selected batch or series command. Existing `bin/magento` commands remain available.
 - Group product, category and CMS candidate searches for standard direct product paths. Preserve database comparison rules, native lookups, locked revalidation, import coordination and exact undo.
 - Compare paths across actionable saved batches under the rewrite column's collation before issuing or accepting a series approval. If comparison fails, inspect each batch separately.
