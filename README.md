@@ -1,5 +1,7 @@
 # KramKit URL Rewrite Repair
 
+> [Guided demo](https://kramkit.com/extensions/url-rewrite-repair/#demo) · [Screenshots](https://kramkit.com/extensions/url-rewrite-repair/#extension-screenshots-title) · [Installation](https://kramkit.com/extensions/url-rewrite-repair/#installation) · [Check compatibility](https://kramkit.com/tools/compatibility/) · [Request a free assessment](https://kramkit.com/assessment/?service=install&module=url-rewrite-repair)
+
 **1.1.0** for Magento Open Source. Review store-specific URL issues after import, restore missing routes and verify the page a shopper receives. Approve a single batch of up to 100 items or review up to 1,000 IDs as a series in Admin or the CLI.
 
 ## Choose the right action
